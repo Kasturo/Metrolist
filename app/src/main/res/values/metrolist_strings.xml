@@ -241,6 +241,13 @@
     <!-- Updater -->
     <string name="updater">Updater</string>
     <string name="check_for_updates">Automatically check for updates</string>
+    <string name="check_for_updates_now">Check for updates now</string>
+    <string name="checking_for_updates">Checking for updates…</string>
+    <string name="update_available">Update available: %s</string>
+    <string name="no_update_available">You\'re up to date!</string>
+    <string name="update_check_failed">Failed to check for updates</string>
+    <string name="download_update">Download Update</string>
+    <string name="current_version">Current version: %s</string>
     <string name="update_notifications">Enable update notifications</string>
     <string name="update_available_title">Update available</string>
     <string name="update_channel_name">App updates</string>
