@@ -164,7 +164,7 @@ fun UpdaterScreen(
                     text = if (isChecking) {
                         stringResource(R.string.checking_for_updates)
                     } else {
-                        stringResource(R.string.check_for_updates_now)
+                        stringResource(R.string.check_for_update)
                     }
                 )
             }
