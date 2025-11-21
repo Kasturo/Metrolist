@@ -3,9 +3,11 @@
 package com.metrolist.music.playback
 
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.database.SQLException
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -127,6 +129,7 @@ import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.enumPreference
 import com.metrolist.music.utils.get
 import com.metrolist.music.utils.reportException
+import com.metrolist.music.widget.MusicWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -222,6 +225,30 @@ class MusicService :
 
     lateinit var player: ExoPlayer
     private lateinit var mediaSession: MediaLibrarySession
+
+    private val widgetReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            Log.d("MusicService", "Widget receiver got action: ${intent.action}")
+            when (intent.action) {
+                "com.metrolist.music.WIDGET_PLAY_PAUSE" -> {
+                    Log.d("MusicService", "Widget play/pause - current state: ${player.isPlaying}")
+                    if (player.isPlaying) {
+                        player.pause()
+                    } else {
+                        player.play()
+                    }
+                }
+                "com.metrolist.music.WIDGET_NEXT" -> {
+                    Log.d("MusicService", "Widget next")
+                    player.seekToNext()
+                }
+                "com.metrolist.music.WIDGET_PREVIOUS" -> {
+                    Log.d("MusicService", "Widget previous")
+                    player.seekToPrevious()
+                }
+            }
+        }
+    }
 
     private var isAudioEffectSessionOpened = false
     private var loudnessEnhancer: LoudnessEnhancer? = null
@@ -523,6 +550,15 @@ class MusicService :
                 }
             }
         }
+
+        // Register widget broadcast receiver
+        val filter = IntentFilter().apply {
+            addAction("com.metrolist.music.WIDGET_PLAY_PAUSE")
+            addAction("com.metrolist.music.WIDGET_NEXT")
+            addAction("com.metrolist.music.WIDGET_PREVIOUS")
+        }
+        registerReceiver(widgetReceiver, filter, Context.RECEIVER_EXPORTED)
+        Log.d("MusicService", "Widget receiver registered")
     }
 
     private fun setupAudioFocusRequest() {
@@ -1132,6 +1168,16 @@ class MusicService :
             scrobbleManager?.onSongStart(player.currentMetadata, duration = player.duration)
         }
 
+        // Update widget with current song info
+        val metadata = player.currentMetadata
+        MusicWidgetProvider.updateWidget(
+            this,
+            metadata?.title,
+            metadata?.artists?.firstOrNull()?.name,
+            metadata?.thumbnailUrl?.let { android.net.Uri.parse(it) },
+            player.isPlaying
+        )
+
         // Auto load more songs
         if (dataStore.get(AutoLoadMoreKey, true) &&
             reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
@@ -1171,6 +1217,15 @@ class MusicService :
         if (playWhenReady) {
             setupLoudnessEnhancer()
         }
+        // Update widget when play/pause state changes
+        val metadata = player.currentMetadata
+        MusicWidgetProvider.updateWidget(
+            this,
+            metadata?.title,
+            metadata?.artists?.firstOrNull()?.name,
+            metadata?.thumbnailUrl?.let { android.net.Uri.parse(it) },
+            player.isPlaying
+        )
     }
 
     override fun onEvents(
@@ -1544,6 +1599,7 @@ class MusicService :
             discordRpc?.closeRPC()
         }
         discordRpc = null
+        unregisterReceiver(widgetReceiver)
         connectivityObserver.unregister()
         abandonAudioFocus()
         releaseLoudnessEnhancer()

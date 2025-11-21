@@ -340,4 +340,12 @@
     <string name="new_version_available">New version available</string>
     <string name="translation_models">Translation Models</string>
     <string name="clear_translation_models">Clear translation models</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Music player widget with playback controls</string>
+    <string name="no_song_playing">No song playing</string>
+    <string name="album_art">Album Art</string>
+    <string name="previous">Previous</string>
+    <string name="play_pause">Play/Pause</string>
+    <string name="next_song">Next</string>
 </resources>
